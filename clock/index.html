@@ -57,15 +57,21 @@
                 </div>
             </div>
             <div id="schedule-summary">
-                <div class="dash-item">
-                    <div class="label">Current Block</div>
-                    <button id="current-period" class="summary-popout-trigger" type="button" title="Open or close the countdown pop-out">OFFLINE</button>
+                <div id="schedule-blocks">
+                    <div class="label schedule-blocks-label">Up next</div>
+                    <div class="dash-item">
+                        <div class="label">Current Block</div>
+                        <button id="current-period" class="summary-popout-trigger" type="button" title="Open or close the countdown pop-out">OFFLINE</button>
+                    </div>
+                    <svg class="schedule-blocks-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 12h18M16 7l5 5-5 5"></path>
+                    </svg>
+                    <div class="dash-item" id="next-block-item">
+                        <div class="label">Next Block</div>
+                        <button id="next-period" class="summary-popout-trigger" type="button" title="Open or close the countdown pop-out">NONE</button>
+                    </div>
                 </div>
-                <div class="dash-item" id="next-block-item">
-                    <div class="label">Next Block</div>
-                    <button id="next-period" class="summary-popout-trigger" type="button" title="Open or close the countdown pop-out">NONE</button>
-                </div>
-                <div class="dash-item">
+                <div class="dash-item" id="countdown-item">
                     <div class="label">Time Remaining</div>
                     <div class="countdown-row">
                         <button id="countdown" class="summary-popout-trigger" type="button" title="Open or close the countdown pop-out">--:--:--</button>

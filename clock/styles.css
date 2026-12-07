@@ -841,7 +841,7 @@
         #schedule-blocks {
             grid-area: 1 / 4;
             display: grid;
-            grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
+            grid-template-columns: minmax(0, max-content) 24px minmax(0, max-content);
             column-gap: clamp(6px, 0.75vw, 12px);
             width: fit-content;
             max-width: 100%;

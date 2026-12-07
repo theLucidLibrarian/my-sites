@@ -37,7 +37,8 @@
 
     // Load preferences from local storage
     let userPrefs = JSON.parse(localStorage.getItem('bellSchedulePrefs')) || {};
-    let isAWeek = localStorage.getItem('isAWeek') === 'true' ? true : false;
+    let selectedWeek = localStorage.getItem('scheduleWeek')
+        || (localStorage.getItem('isAWeek') === 'true' ? 'A' : 'B');
     let isMinDay = localStorage.getItem('isMinDay') === 'true' ? true : false;
     let currentLayout = [];
     let editingBlockId = null;
@@ -97,13 +98,44 @@
                 ["4", "8:30", "9:34"], ["5", "9:39", "10:43"], ["Nutrition", "10:43", "10:56"],
                 ["2", "11:01", "12:09"], ["1", "12:14", "1:18"], ["Lunch", "1:18", "1:50"]
             ]
+        },
+        FINALS: {
+            mon: [
+                ["1", "8:30", "11:10", "Period 1 Final"],
+                ["Nutrition", "11:10", "11:23", "Nutrition Break"],
+                ["2", "11:28", "12:02"],
+                ["3", "12:07", "12:37"],
+                ["4", "12:42", "1:12"],
+                ["Lunch", "1:12", "1:44"],
+                ["5", "1:49", "2:19"],
+                ["6", "2:24", "2:54"],
+                ["7", "2:59", "3:29"]
+            ],
+            tue: [
+                ["2", "8:30", "10:40", "Period 2 Final"],
+                ["Nutrition", "10:40", "10:53", "Nutrition Break"],
+                ["3", "10:58", "1:08", "Period 3 Final"],
+                ["Lunch", "1:08", "1:40"]
+            ],
+            wed: [
+                ["4", "8:30", "10:40", "Period 4 Final"],
+                ["Nutrition", "10:40", "10:53", "Nutrition Break"],
+                ["5", "10:58", "1:08", "Period 5 Final"],
+                ["Lunch", "1:08", "1:40"]
+            ],
+            thu: [
+                ["6", "8:30", "10:40", "Period 6 Final"],
+                ["Nutrition", "10:40", "10:53", "Nutrition Break"],
+                ["7", "10:58", "1:08", "Period 7 Final"],
+                ["Lunch", "1:08", "1:40"]
+            ]
         }
     };
 
     function mapData(arr) {
         return arr.map(b => ({
             id: b[0], // Keep raw ID for mapping (e.g. "1", "Nutrition")
-            defaultName: b[0].length === 1 ? `Period ${b[0]}` : b[0],
+            defaultName: b[3] || (b[0].length === 1 ? `Period ${b[0]}` : b[0]),
             s: parseTime(b[1]),
             e: parseTime(b[2]),
             type: 'editable'
@@ -121,9 +153,16 @@
         zoomValue: document.getElementById('zoom-value'),
         zoomReset: document.getElementById('zoom-reset'),
         focusPlayhead: document.getElementById('focus-playhead'),
-        btnA: document.getElementById('btn-a-week'),
-        btnB: document.getElementById('btn-b-week'),
+        scheduleWeek: document.getElementById('schedule-week'),
+        finalsWeekOption: document.getElementById('finals-week-option'),
+        scheduleWeekPicker: document.getElementById('schedule-week-picker'),
+        scheduleWeekButton: document.getElementById('schedule-week-button'),
+        scheduleWeekValue: document.getElementById('schedule-week-value'),
+        scheduleWeekOptions: document.getElementById('schedule-week-options'),
+        finalsWeekPickerOption: document.getElementById('finals-week-picker-option'),
         btnMin: document.getElementById('btn-min-day'),
+        btnMinOff: document.getElementById('min-day-off'),
+        btnMinOn: document.getElementById('min-day-on'),
         dayOverrideGroup: document.getElementById('day-override-group'),
         dayOverride: document.getElementById('day-override'),
         dayOverridePicker: document.getElementById('day-override-picker'),
@@ -155,6 +194,82 @@
     const dayOverrideOptionButtons = Array.from(
         ui.dayOverrideOptions.querySelectorAll('[role="option"]')
     );
+    const scheduleWeekOptionButtons = Array.from(
+        ui.scheduleWeekOptions.querySelectorAll('[role="option"]')
+    );
+
+    function syncScheduleWeekPicker() {
+        const selectedOption = scheduleWeekOptionButtons.find(
+            option => option.dataset.value === ui.scheduleWeek.value
+        );
+        if (!selectedOption) return;
+        ui.scheduleWeekValue.textContent = selectedOption.textContent;
+        scheduleWeekOptionButtons.forEach(option => {
+            option.setAttribute('aria-selected', String(option === selectedOption));
+        });
+    }
+
+    function closeScheduleWeekPicker(returnFocus = false) {
+        ui.scheduleWeekOptions.hidden = true;
+        ui.scheduleWeekButton.setAttribute('aria-expanded', 'false');
+        if (returnFocus) ui.scheduleWeekButton.focus();
+    }
+
+    function openScheduleWeekPicker() {
+        syncScheduleWeekPicker();
+        const selectedOption = scheduleWeekOptionButtons.find(
+            option => option.dataset.value === ui.scheduleWeek.value && !option.hidden
+        );
+        if (!selectedOption) return;
+        ui.scheduleWeekOptions.hidden = false;
+        ui.scheduleWeekButton.setAttribute('aria-expanded', 'true');
+        selectedOption.focus();
+    }
+
+    ui.scheduleWeekButton.addEventListener('click', () => {
+        if (ui.scheduleWeekOptions.hidden) {
+            openScheduleWeekPicker();
+        } else {
+            closeScheduleWeekPicker();
+        }
+    });
+
+    ui.scheduleWeekButton.addEventListener('keydown', event => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            openScheduleWeekPicker();
+        }
+    });
+
+    scheduleWeekOptionButtons.forEach(option => {
+        option.addEventListener('click', () => {
+            ui.scheduleWeek.value = option.dataset.value;
+            ui.scheduleWeek.dispatchEvent(new Event('change', { bubbles: true }));
+            closeScheduleWeekPicker(true);
+        });
+    });
+
+    ui.scheduleWeekOptions.addEventListener('keydown', event => {
+        const visibleOptions = scheduleWeekOptionButtons.filter(option => !option.hidden);
+        const currentIndex = visibleOptions.indexOf(event.target);
+        let nextIndex = currentIndex;
+        if (event.key === 'ArrowDown') nextIndex = (currentIndex + 1) % visibleOptions.length;
+        else if (event.key === 'ArrowUp') nextIndex = (currentIndex - 1 + visibleOptions.length) % visibleOptions.length;
+        else if (event.key === 'Home') nextIndex = 0;
+        else if (event.key === 'End') nextIndex = visibleOptions.length - 1;
+        else if (event.key === 'Escape') {
+            event.preventDefault();
+            closeScheduleWeekPicker(true);
+            return;
+        } else if (event.key === 'Tab') {
+            closeScheduleWeekPicker();
+            return;
+        } else {
+            return;
+        }
+        event.preventDefault();
+        visibleOptions[nextIndex].focus();
+    });
 
     function syncDayOverridePicker() {
         const selectedOption = dayOverrideOptionButtons.find(
@@ -228,6 +343,7 @@
     });
 
     document.addEventListener('pointerdown', event => {
+        if (!ui.scheduleWeekPicker.contains(event.target)) closeScheduleWeekPicker();
         if (!ui.dayOverridePicker.contains(event.target)) closeDayOverridePicker();
     });
 
@@ -735,32 +851,57 @@
 
     function getActiveSchedule() {
         let override = parseInt(ui.dayOverride.value);
-        let day = override !== -1 ? override : new Date().getDay();
+        const now = new Date();
+        let day = override !== -1 ? override : now.getDay();
         if (day === 0 || day === 6) day = 1; // Default to Mon on weekends
 
-        if (isAWeek) {
-            if (day === 3) return isMinDay ? mapData(rawData.A.wedMin) : mapData(rawData.A.wedEarly);
-            return mapData(rawData.A.reg);
-        } else {
-            if (day === 1 || day === 5) return mapData(rawData.B.reg);
-            if (day === 2) return mapData(rawData.B.tue);
-            if (day === 4) return mapData(rawData.B.thu);
-            if (day === 3) return isMinDay ? mapData(rawData.B.wedMin) : mapData(rawData.B.wedEarly);
-            return mapData(rawData.B.reg);
+        if (selectedWeek === 'FINALS') {
+            if (override === -1) {
+                if (day === 2) return mapData(rawData.FINALS.tue);
+                if (day === 3) return mapData(rawData.FINALS.wed);
+                if (day === 4) return mapData(rawData.FINALS.thu);
+                return mapData(rawData.FINALS.mon);
+            }
+
+            if (day === 2) return mapData(rawData.FINALS.tue);
+            if (day === 3) return mapData(rawData.FINALS.wed);
+            if (day === 4) return mapData(rawData.FINALS.thu);
+            return mapData(rawData.FINALS.mon);
         }
+
+        const weekData = rawData[selectedWeek] || rawData.B;
+        if (day === 3 && weekData.wedEarly) {
+            return mapData(isMinDay && weekData.wedMin ? weekData.wedMin : weekData.wedEarly);
+        }
+        if (day === 2 && weekData.tue) return mapData(weekData.tue);
+        if (day === 4 && weekData.thu) return mapData(weekData.thu);
+        return mapData(weekData.reg);
     }
 
     function updateControls() {
-        ui.btnA.checked = isAWeek;
-        ui.btnB.checked = !isAWeek;
-        ui.btnMin.classList.toggle('active', isMinDay);
-        ui.btnMin.setAttribute('aria-pressed', String(isMinDay));
+        const finalsAvailable = new Date().getMonth() === 11;
+        ui.finalsWeekOption.hidden = !finalsAvailable;
+        ui.finalsWeekPickerOption.hidden = !finalsAvailable;
+        if (!finalsAvailable && selectedWeek === 'FINALS') selectedWeek = 'B';
+        if (![...ui.scheduleWeek.options].some(option => option.value === selectedWeek)) {
+            selectedWeek = ui.scheduleWeek.options[0]?.value || 'B';
+        }
+        ui.scheduleWeek.value = selectedWeek;
+        syncScheduleWeekPicker();
+        const isAWeek = selectedWeek === 'A';
+        const isFinals = selectedWeek === 'FINALS';
+        ui.btnMinOff.checked = !isMinDay;
+        ui.btnMinOn.checked = isMinDay;
+        ui.btnMinOff.disabled = isFinals;
+        ui.btnMinOn.disabled = isFinals;
+        ui.btnMin.classList.toggle('is-disabled', isFinals);
         ui.dayOverride.disabled = isAWeek;
         ui.dayOverrideButton.disabled = isAWeek;
         ui.dayOverrideGroup.classList.toggle('is-disabled', isAWeek);
         if (isAWeek) closeDayOverridePicker();
         
-        localStorage.setItem('isAWeek', isAWeek);
+        localStorage.setItem('scheduleWeek', selectedWeek);
+        localStorage.setItem('isAWeek', String(isAWeek));
         localStorage.setItem('isMinDay', isMinDay);
         
         buildTimeline();
@@ -1044,9 +1185,28 @@
     }
 
     // Bindings
-    ui.btnA.onchange = () => { if (ui.btnA.checked) { isAWeek = true; updateControls(); } };
-    ui.btnB.onchange = () => { if (ui.btnB.checked) { isAWeek = false; updateControls(); } };
-    ui.btnMin.onclick = () => { isMinDay = !isMinDay; updateControls(); };
+    ui.scheduleWeek.onchange = () => {
+        selectedWeek = ui.scheduleWeek.value;
+        updateControls();
+    };
+    ui.btnMin.addEventListener('click', event => {
+        event.preventDefault();
+        if (ui.btnMinOff.disabled) return;
+        isMinDay = !isMinDay;
+        updateControls();
+    });
+    ui.btnMinOff.onchange = () => {
+        if (ui.btnMinOff.checked) {
+            isMinDay = false;
+            updateControls();
+        }
+    };
+    ui.btnMinOn.onchange = () => {
+        if (ui.btnMinOn.checked) {
+            isMinDay = true;
+            updateControls();
+        }
+    };
     ui.dayOverride.onchange = () => {
         syncDayOverridePicker();
         buildTimeline();
@@ -1098,7 +1258,7 @@
     setInterval(() => {
         let n = new Date();
         if(n.getHours() === 0 && n.getMinutes() === 0 && n.getSeconds() === 0 && ui.dayOverride.value === "-1") {
-            buildTimeline();
+            updateControls();
         }
     }, 1000);
 

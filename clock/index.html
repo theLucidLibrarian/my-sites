@@ -87,18 +87,35 @@
             <div id="schedule-controls">
                 <div class="setting-row">
                     <div class="label">Min Day</div>
-                    <button id="btn-min-day" type="button" class="min-day-button"
-                            aria-label="Minimum day schedule" aria-pressed="false"
-                            title="Toggle minimum day schedule">MIN</button>
+                    <div class="min-day-switch" id="btn-min-day" role="group" aria-label="Minimum day schedule">
+                        <input type="radio" id="min-day-off" name="minimum-day" value="false" checked>
+                        <label for="min-day-off">OFF</label>
+                        <input type="radio" id="min-day-on" name="minimum-day" value="true">
+                        <label for="min-day-on">ON</label>
+                    </div>
                 </div>
                 <div class="setting-row">
-                    <div class="label">Week</div>
-                    <div class="week-switch" role="radiogroup" aria-label="Schedule week">
-                        <input type="radio" id="btn-a-week" name="schedule-week" value="A">
-                        <label for="btn-a-week">A</label>
-                        <input type="radio" id="btn-b-week" name="schedule-week" value="B">
-                        <label for="btn-b-week">B</label>
+                    <label class="label" for="schedule-week-button">Week</label>
+                    <div class="schedule-picker" id="schedule-week-picker">
+                        <button id="schedule-week-button" type="button" aria-label="Schedule week"
+                                aria-haspopup="listbox" aria-expanded="false"
+                                aria-controls="schedule-week-options">
+                            <span id="schedule-week-value">A Week</span>
+                        </button>
+                        <div id="schedule-week-options" role="listbox" aria-label="Schedule week options" hidden>
+                            <button class="schedule-week-option" type="button" role="option"
+                                    data-value="A" aria-selected="true" tabindex="-1">A Week</button>
+                            <button class="schedule-week-option" type="button" role="option"
+                                    data-value="B" aria-selected="false" tabindex="-1">B Week</button>
+                            <button class="schedule-week-option" id="finals-week-picker-option" type="button" role="option"
+                                    data-value="FINALS" aria-selected="false" tabindex="-1">FINALS</button>
+                        </div>
                     </div>
+                    <select id="schedule-week" aria-label="Schedule week" aria-hidden="true" tabindex="-1" hidden>
+                        <option value="A">A Week</option>
+                        <option value="B">B Week</option>
+                        <option value="FINALS" id="finals-week-option">FINALS</option>
+                    </select>
                 </div>
                 <div class="setting-row" id="day-override-group">
                     <label class="label" for="day-override-button">Day</label>
